@@ -40,6 +40,7 @@ interface ChecklistWorkspaceProps {
   onMoveItem: (itemId: string, direction: 'up' | 'down') => void;
   onReorderItems: (fromIndex: number, toIndex: number) => void;
   onDeleteItem: (itemId: string) => void;
+  onRequestClearItems: () => void;
   onOpenBackupModal: () => void;
 }
 
@@ -62,6 +63,7 @@ export const ChecklistWorkspace: React.FC<ChecklistWorkspaceProps> = ({
   onMoveItem,
   onReorderItems,
   onDeleteItem,
+  onRequestClearItems,
   onOpenBackupModal,
 }) => {
   const t = TRANSLATIONS[language];
@@ -393,8 +395,19 @@ export const ChecklistWorkspace: React.FC<ChecklistWorkspaceProps> = ({
                 )}
               </div>
 
-              {/* Compact Progress Ring & Ratio */}
+              {/* Compact Progress Ring & Ratio + Mobile Clear Action */}
               <div className="flex items-center gap-2.5 shrink-0">
+                {totalCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={onRequestClearItems}
+                    aria-label={t.clearAllItemsBtn}
+                    className="lg:hidden inline-flex items-center gap-1 min-h-[38px] px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0D1117] text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
+                  >
+                    <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                    <span>{t.clearAllItemsShort}</span>
+                  </button>
+                )}
                 <div className="text-right hidden sm:block">
                   <div className="text-base font-bold font-mono-tabular text-slate-900 dark:text-slate-100">
                     {checkedCount}/{totalCount}
@@ -497,6 +510,15 @@ export const ChecklistWorkspace: React.FC<ChecklistWorkspaceProps> = ({
                 </button>
                 <button
                   type="button"
+                  onClick={onRequestClearItems}
+                  disabled={totalCount === 0}
+                  className="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-xl text-xs font-medium bg-slate-50 dark:bg-[#0D1117] border border-slate-200 dark:border-slate-700 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-40 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>{t.clearAllItemsShort}</span>
+                </button>
+                <button
+                  type="button"
                   onClick={onResetChecklist}
                   disabled={checkedCount === 0}
                   className="inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-xl text-xs font-semibold bg-slate-900 dark:bg-emerald-600 text-white hover:opacity-90 disabled:opacity-40 active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
@@ -539,7 +561,7 @@ export const ChecklistWorkspace: React.FC<ChecklistWorkspaceProps> = ({
               <span className="text-xs font-medium text-amber-800 dark:text-amber-300">
                 {t.editModeBanner}
               </span>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={onOpenAddItem}
@@ -547,6 +569,16 @@ export const ChecklistWorkspace: React.FC<ChecklistWorkspaceProps> = ({
                 >
                   {t.addNewItemInline}
                 </button>
+                {totalCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={onRequestClearItems}
+                    className="inline-flex items-center gap-1 min-h-[36px] px-3 rounded-lg border border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300 text-xs font-medium hover:bg-rose-500/20 cursor-pointer whitespace-nowrap"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>{t.clearAllItemsShort}</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={onToggleEditMode}

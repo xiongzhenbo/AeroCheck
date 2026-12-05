@@ -2,15 +2,17 @@ import { Capacitor } from '@capacitor/core';
 import React, { useRef, useState } from 'react';
 import { Download, RotateCcw, Smartphone, Upload, X } from 'lucide-react';
 import { Language, TRANSLATIONS } from '../i18n/translations';
-import { ChecklistTemplate } from '../types/checklist';
+import { ChecklistTemplate, DocumentItem } from '../types/checklist';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface BackupInstallModalProps {
   language: Language;
   isOpen: boolean;
   checklists: ChecklistTemplate[];
+  documents: DocumentItem[];
   onClose: () => void;
   onImportChecklists: (imported: ChecklistTemplate[]) => void;
+  onImportDocuments?: (imported: DocumentItem[]) => void;
   onRestoreDefaults: () => void;
 }
 
@@ -18,8 +20,10 @@ export const BackupInstallModal: React.FC<BackupInstallModalProps> = ({
   language,
   isOpen,
   checklists,
+  documents,
   onClose,
   onImportChecklists,
+  onImportDocuments,
   onRestoreDefaults,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -33,9 +37,18 @@ export const BackupInstallModal: React.FC<BackupInstallModalProps> = ({
   if (!isOpen) return null;
 
   const handleExport = async () => {
-    const payload = JSON.stringify(checklists, null, 2);
+    const exportData =
+      documents.length > 0
+        ? {
+            version: 2,
+            exportedAt: new Date().toISOString(),
+            checklists,
+            documents,
+          }
+        : checklists;
+    const payload = JSON.stringify(exportData, null, 2);
     const dateStr = new Date().toISOString().slice(0, 10);
-    const fileName = `aerocheck-checklists-${dateStr}.json`;
+    const fileName = `aerocheck-backup-${dateStr}.json`;
 
     if (Capacitor.isNativePlatform()) {
       try {
@@ -80,41 +93,99 @@ export const BackupInstallModal: React.FC<BackupInstallModalProps> = ({
     reader.onload = () => {
       try {
         const parsed = JSON.parse(String(reader.result));
-        if (!Array.isArray(parsed)) {
+        const rawChecklists: unknown[] | null = Array.isArray(parsed)
+          ? parsed
+          : parsed && typeof parsed === 'object' && Array.isArray(parsed.checklists)
+          ? parsed.checklists
+          : null;
+        const rawDocuments: unknown[] | null =
+          parsed && typeof parsed === 'object' && Array.isArray(parsed.documents)
+            ? parsed.documents
+            : null;
+
+        if (!rawChecklists && !rawDocuments) {
           throw new Error('Invalid format');
         }
-        const sanitized: ChecklistTemplate[] = parsed
-          .filter((c) => c && typeof c.name === 'string' && Array.isArray(c.items))
-          .map((c, idx) => ({
+
+        const sanitizedChecklists: ChecklistTemplate[] = (rawChecklists || [])
+          .filter(
+            (c: unknown): c is Record<string, unknown> =>
+              Boolean(
+                c &&
+                  typeof (c as { name?: unknown }).name === 'string' &&
+                  Array.isArray((c as { items?: unknown }).items)
+              )
+          )
+          .map((c: Record<string, unknown>, idx: number) => ({
             id: typeof c.id === 'string' ? c.id : `imp-${Date.now()}-${idx}`,
-            name: c.name,
+            name: String(c.name),
             code: typeof c.code === 'string' ? c.code : 'CHK',
             aircraftModel: typeof c.aircraftModel === 'string' ? c.aircraftModel : '',
             description: typeof c.description === 'string' ? c.description : '',
             updatedAt: new Date().toISOString(),
-            items: c.items
+            items: (c.items as unknown[])
               .filter(
                 (item: unknown) => item && typeof (item as { title?: unknown }).title === 'string'
               )
-              .map(
-                (
-                  item: { id?: string; title: string; spec?: string; zone?: string },
-                  iIdx: number
-                ) => ({
-                  id: typeof item.id === 'string' ? item.id : `imp-item-${Date.now()}-${iIdx}`,
-                  title: item.title,
-                  spec: typeof item.spec === 'string' ? item.spec : '',
-                  zone: typeof item.zone === 'string' ? item.zone : '',
+              .map((item: unknown, iIdx: number) => {
+                const it = item as { id?: string; title: string; spec?: string; zone?: string };
+                return {
+                  id: typeof it.id === 'string' ? it.id : `imp-item-${Date.now()}-${iIdx}`,
+                  title: it.title,
+                  spec: typeof it.spec === 'string' ? it.spec : '',
+                  zone: typeof it.zone === 'string' ? it.zone : '',
                   checked: false,
-                })
-              ),
+                };
+              }),
           }));
 
-        if (sanitized.length === 0) {
-          throw new Error('No valid checklists found');
+        const validUnits = new Set(['days', 'weeks', 'months', 'years']);
+        const sanitizedDocs: DocumentItem[] = (rawDocuments || [])
+          .filter(
+            (d: unknown): d is Record<string, unknown> =>
+              Boolean(
+                d &&
+                  typeof (d as { name?: unknown }).name === 'string' &&
+                  typeof (d as { expiryDate?: unknown }).expiryDate === 'string'
+              )
+          )
+          .map((d: Record<string, unknown>, idx: number) => ({
+            id: typeof d.id === 'string' ? d.id : `imp-doc-${Date.now()}-${idx}`,
+            name: String(d.name),
+            docNumber: typeof d.docNumber === 'string' ? d.docNumber : '',
+            notes: typeof d.notes === 'string' ? d.notes : '',
+            expiryDate: String(d.expiryDate),
+            remindBeforeValue:
+              typeof d.remindBeforeValue === 'number' && d.remindBeforeValue > 0
+                ? d.remindBeforeValue
+                : 1,
+            remindBeforeUnit:
+              typeof d.remindBeforeUnit === 'string' && validUnits.has(d.remindBeforeUnit)
+                ? (d.remindBeforeUnit as DocumentItem['remindBeforeUnit'])
+                : 'months',
+            dismissed: Boolean(d.dismissed),
+            dismissedAt: typeof d.dismissedAt === 'string' ? d.dismissedAt : undefined,
+            createdAt:
+              typeof d.createdAt === 'string' ? d.createdAt : new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          }));
+
+        if (sanitizedChecklists.length === 0 && sanitizedDocs.length === 0) {
+          throw new Error('No valid items found');
         }
-        onImportChecklists(sanitized);
-        setStatusMessage({ type: 'ok', text: t.importSuccess(sanitized.length) });
+        if (sanitizedChecklists.length > 0) {
+          onImportChecklists(sanitizedChecklists);
+        }
+        if (sanitizedDocs.length > 0 && onImportDocuments) {
+          onImportDocuments(sanitizedDocs);
+        }
+        setStatusMessage({
+          type: 'ok',
+          text:
+            sanitizedChecklists.length > 0
+              ? t.importSuccess(sanitizedChecklists.length)
+              : t.importSuccess(sanitizedDocs.length),
+        });
       } catch {
         setStatusMessage({ type: 'err', text: t.importError });
       }

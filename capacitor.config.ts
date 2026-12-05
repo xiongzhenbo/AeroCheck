@@ -11,6 +11,13 @@ const config: CapacitorConfig = {
       initialViewportFitValueHint: 'cover',
       style: 'DEFAULT',
     },
+    LocalNotifications: {
+      iconColor: '#10B981',
+    },
+    Badge: {
+      persist: true,
+      autoClear: false,
+    },
   },
 };
 

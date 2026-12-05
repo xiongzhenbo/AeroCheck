@@ -1,4 +1,5 @@
 export type Language = 'zh' | 'en';
+export type RemindUnitLabelKey = 'days' | 'weeks' | 'months' | 'years';
 
 export const TRANSLATIONS = {
   zh: {
@@ -6,6 +7,7 @@ export const TRANSLATIONS = {
     brandShort: 'AeroCheck',
     navNewType: '新建类型',
     navBackupInstall: '安装与备份',
+    backupBtnShort: '备份',
     themeLight: '日间模式',
     themeDark: '夜间模式',
     langSwitchLabel: 'EN',
@@ -159,12 +161,104 @@ export const TRANSLATIONS = {
     androidTip:
       '提示：如果桌面未出现图标，请在手机「设置 → 应用管理 → 浏览器 → 权限管理」中开启「创建桌面快捷方式」。',
     gotIt: '知道了',
+
+    // Clear checklist items
+    clearAllItemsBtn: '一键清空项目',
+    clearAllItemsShort: '清空项目',
+    clearChecklistConfirmTitle: '确认清空全部检查项目？',
+    clearChecklistConfirmDesc: (name: string, count: number) =>
+      `将清空「${name}」内的全部 ${count} 条检查项目，清空后无法恢复（建议提前导出备份）。`,
+    confirmClearAllBtn: (count: number) => `确认清空 (${count} 项)`,
+    clearedChecklistToast: (name: string) => `已清空「${name}」全部项目`,
+
+    // Navigation & Documents Expiry
+    navChecklists: '检查单',
+    navDocuments: '证件提醒',
+    docsPageTitle: '证件到期提醒',
+    docsPageSub: '按最快到达提醒时间自动置顶排序 · 预到期标黄 · 到期标红',
+    addDocBtn: '添加证件',
+    addDocShort: '添加证件',
+    backToChecklistsShort: '返回检查单',
+    docAlertSummary: (expired: number, warning: number, total: number) =>
+      `已到期 ${expired} · 预到期 ${warning} · 共 ${total} 本证件`,
+    docEmptyTitle: '暂无证件到期记录',
+    docEmptySub: '可添加护照、机场控制区通行证、维修执照、体检证等，自定义提前提醒周期。',
+    addFirstDocBtn: '添加第一份证件',
+
+    // Notification & Badge Bar
+    notifEnablePrompt: '开启系统通知权限，可在证件到达预到期日期或到期日时收到提醒，并在应用图标显示待处理数。',
+    notifEnableBtn: '开启通知提醒',
+    notifGrantedTip: '系统通知与图标角标已启用',
+    notifDeniedTip: '通知权限被关闭，请在系统设置中允许通知及桌面角标',
+    notifTestBtn: '测试通知',
+    notifTestSent: '已发送测试通知，请查看通知栏及桌面图标角标',
+    notifTestTitle: 'AeroCheck 证件提醒测试',
+    notifTestBody: (count: number) =>
+      count > 0
+        ? `当前有 ${count} 项证件处于提醒/到期状态，桌面角标已同步。`
+        : '系统通知运行正常，到期前将按设定时间自动提醒。',
+
+    // Document Modal
+    editDocTitle: '编辑证件提醒',
+    newDocTitle: '添加证件提醒',
+    docNameLabel: '证件名称 *',
+    docNamePlaceholder: '例如：护照、机场控制区通行证、维修执照',
+    docNumberLabel: '证件编号（选填）',
+    docNumberPlaceholder: '例如：E12345678 / 执照编号',
+    docExpiryDateLabel: '证件到期日期 *',
+    docRemindBeforeLabel: '预到期提前提醒 *',
+    docRemindPreset3d: '3 天',
+    docRemindPreset1w: '1 周',
+    docRemindPreset2w: '2 周',
+    docRemindPreset1m: '1 个月',
+    docRemindPreset3m: '3 个月',
+    docRemindPreset6m: '6 个月',
+    docRemindUnitDays: '天',
+    docRemindUnitWeeks: '周',
+    docRemindUnitMonths: '个月',
+    docRemindUnitYears: '年',
+    docNotesLabel: '备注（选填）',
+    docNotesPlaceholder: '例如：需提前预约体检或提交换证申请',
+    saveDocBtn: '保存证件',
+    createDocBtn: '添加证件',
+    deleteDocBtn: '删除此证件',
+    confirmDeleteDocBtn: '确认删除',
+    reEnableReminderBtn: '恢复自动提醒',
+    docWillRemindOn: (dateStr: string) => `将于 ${dateStr} 起进入预到期提醒`,
+
+    // Document Status & Restore Confirmation
+    docStatusExpired: '已到期',
+    docStatusDueToday: '今日到期',
+    docStatusWarning: '预到期提醒',
+    docStatusNormal: '正常',
+    docStatusRestored: '已手动恢复正常',
+    docExpiryLabel: '到期日',
+    docRemindLeadLabel: '提前提醒',
+    docRemindLeadText: (val: number, unit: RemindUnitLabelKey) => {
+      const map: Record<RemindUnitLabelKey, string> = {
+        days: `${val} 天`,
+        weeks: `${val} 周`,
+        months: `${val} 个月`,
+        years: `${val} 年`,
+      };
+      return map[unit];
+    },
+    docOverdueDays: (days: number) => `已过期 ${days} 天`,
+    docRemainingDays: (days: number) => `剩余 ${days} 天到期`,
+    docDaysUntilRemind: (days: number) => `${days} 天后开始提醒`,
+    restoreNormalBtn: '恢复正常',
+    restoreConfirmTitle: '确认将该证件恢复为正常状态？',
+    restoreConfirmDesc: (name: string) =>
+      `确认后，「${name}」将取消本次黄色/红色预警并恢复正常显示，同时从系统通知与应用角标数目中移除（后续若修改到期日或提醒周期将自动重新生效）。`,
+    confirmRestoreNormalBtn: '确认恢复正常',
+    reactivateAlertBtn: '重新开启提醒',
   },
   en: {
     brandName: 'AeroCheck ECL',
     brandShort: 'AeroCheck',
     navNewType: 'New Checklist',
     navBackupInstall: 'Install & Backup',
+    backupBtnShort: 'Backup',
     themeLight: 'Day Mode',
     themeDark: 'Night Mode',
     langSwitchLabel: '中文',
@@ -320,5 +414,100 @@ export const TRANSLATIONS = {
     androidTip:
       'Tip: If no shortcut appears on your home screen, enable "Create home screen shortcuts" in System Settings → Apps → Browser Permissions.',
     gotIt: 'Got It',
+
+    // Clear checklist items
+    clearAllItemsBtn: 'Clear All Items',
+    clearAllItemsShort: 'Clear Items',
+    clearChecklistConfirmTitle: 'Clear All Checklist Items?',
+    clearChecklistConfirmDesc: (name: string, count: number) =>
+      `This will remove all ${count} items from "${name}". This action cannot be undone (export a backup first if needed).`,
+    confirmClearAllBtn: (count: number) => `Confirm Clear (${count})`,
+    clearedChecklistToast: (name: string) => `Cleared all items in "${name}"`,
+
+    // Navigation & Documents Expiry
+    navChecklists: 'Checklists',
+    navDocuments: 'Certificates',
+    docsPageTitle: 'Certificate & Document Expiry',
+    docsPageSub: 'Sorted by soonest reminder · Yellow for pre-expiry · Red for expired',
+    addDocBtn: 'Add Certificate',
+    addDocShort: 'Add Certificate',
+    backToChecklistsShort: 'Back to Checklists',
+    docAlertSummary: (expired: number, warning: number, total: number) =>
+      `Expired ${expired} · Warning ${warning} · Total ${total}`,
+    docEmptyTitle: 'No certificate records yet',
+    docEmptySub:
+      'Track passports, airport ramp passes, maintenance licenses, and medical certificates with custom reminder lead times.',
+    addFirstDocBtn: 'Add First Certificate',
+
+    // Notification & Badge Bar
+    notifEnablePrompt:
+      'Enable system notifications to get alerts when certificates enter pre-expiry or expire, plus app icon badge counts.',
+    notifEnableBtn: 'Enable Notifications',
+    notifGrantedTip: 'System notifications & icon badge enabled',
+    notifDeniedTip:
+      'Notifications blocked. Enable notifications & icon badges in System Settings.',
+    notifTestBtn: 'Test Alert',
+    notifTestSent: 'Test notification sent — check notification shade & app badge',
+    notifTestTitle: 'AeroCheck Certificate Alert Test',
+    notifTestBody: (count: number) =>
+      count > 0
+        ? `${count} certificate(s) currently require attention; badge count synced.`
+        : 'Notifications are working. Alerts will trigger automatically before expiry.',
+
+    // Document Modal
+    editDocTitle: 'Edit Certificate Reminder',
+    newDocTitle: 'Add Certificate Reminder',
+    docNameLabel: 'Certificate Name *',
+    docNamePlaceholder: 'e.g., Passport, Airport Ramp Pass, AME License',
+    docNumberLabel: 'Document No. (Optional)',
+    docNumberPlaceholder: 'e.g., E12345678 / License No.',
+    docExpiryDateLabel: 'Expiry Date *',
+    docRemindBeforeLabel: 'Pre-Expiry Lead Time *',
+    docRemindPreset3d: '3 Days',
+    docRemindPreset1w: '1 Week',
+    docRemindPreset2w: '2 Weeks',
+    docRemindPreset1m: '1 Month',
+    docRemindPreset3m: '3 Months',
+    docRemindPreset6m: '6 Months',
+    docRemindUnitDays: 'Days',
+    docRemindUnitWeeks: 'Weeks',
+    docRemindUnitMonths: 'Months',
+    docRemindUnitYears: 'Years',
+    docNotesLabel: 'Notes (Optional)',
+    docNotesPlaceholder: 'e.g., Book medical exam or renewal early',
+    saveDocBtn: 'Save Changes',
+    createDocBtn: 'Add Certificate',
+    deleteDocBtn: 'Delete Certificate',
+    confirmDeleteDocBtn: 'Confirm Delete',
+    reEnableReminderBtn: 'Re-enable Alert',
+    docWillRemindOn: (dateStr: string) => `Pre-expiry reminder starts on ${dateStr}`,
+
+    // Document Status & Restore Confirmation
+    docStatusExpired: 'Expired',
+    docStatusDueToday: 'Expires Today',
+    docStatusWarning: 'Pre-Expiry',
+    docStatusNormal: 'Normal',
+    docStatusRestored: 'Manually Restored',
+    docExpiryLabel: 'Expires',
+    docRemindLeadLabel: 'Lead Time',
+    docRemindLeadText: (val: number, unit: RemindUnitLabelKey) => {
+      const unitNames: Record<RemindUnitLabelKey, [string, string]> = {
+        days: ['day', 'days'],
+        weeks: ['week', 'weeks'],
+        months: ['month', 'months'],
+        years: ['year', 'years'],
+      };
+      const [singular, plural] = unitNames[unit];
+      return `${val} ${val === 1 ? singular : plural}`;
+    },
+    docOverdueDays: (days: number) => `Expired ${days}d ago`,
+    docRemainingDays: (days: number) => `${days}d remaining`,
+    docDaysUntilRemind: (days: number) => `Remind in ${days}d`,
+    restoreNormalBtn: 'Mark Normal',
+    restoreConfirmTitle: 'Restore Certificate to Normal?',
+    restoreConfirmDesc: (name: string) =>
+      `Confirming will clear the yellow/red alert for "${name}" and remove it from system notifications and the app icon badge count (updating the expiry date or lead time later will re-arm alerts).`,
+    confirmRestoreNormalBtn: 'Confirm Restore',
+    reactivateAlertBtn: 'Re-arm Alert',
   },
 } as const;

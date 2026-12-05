@@ -25,3 +25,22 @@ export interface AppSettings {
   theme: ThemeMode;
   language: Language;
 }
+
+export type RemindUnit = 'days' | 'weeks' | 'months' | 'years';
+
+export type DocumentStatus = 'expired' | 'warning' | 'normal';
+
+export interface DocumentItem {
+  id: string;
+  name: string;
+  docNumber?: string;
+  notes?: string;
+  expiryDate: string; // YYYY-MM-DD
+  remindBeforeValue: number;
+  remindBeforeUnit: RemindUnit;
+  dismissed?: boolean;
+  dismissedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+

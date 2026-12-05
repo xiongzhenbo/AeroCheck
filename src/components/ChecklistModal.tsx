@@ -17,6 +17,7 @@ interface ChecklistModalProps {
   }) => void;
   onDuplicate?: (id: string) => void;
   onDelete?: (id: string) => void;
+  onRequestClearItems?: (checklist: ChecklistTemplate) => void;
 }
 
 export const ChecklistModal: React.FC<ChecklistModalProps> = ({
@@ -28,6 +29,7 @@ export const ChecklistModal: React.FC<ChecklistModalProps> = ({
   onSave,
   onDuplicate,
   onDelete,
+  onRequestClearItems,
 }) => {
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
@@ -152,16 +154,29 @@ export const ChecklistModal: React.FC<ChecklistModalProps> = ({
 
           {editingChecklist && (
             <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
-              {onDuplicate && (
-                <button
-                  type="button"
-                  onClick={() => onDuplicate(editingChecklist.id)}
-                  className="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <Copy className="w-3.5 h-3.5" />
-                  <span>{t.duplicateBtn}</span>
-                </button>
-              )}
+              <div className="flex flex-wrap items-center gap-2">
+                {onDuplicate && (
+                  <button
+                    type="button"
+                    onClick={() => onDuplicate(editingChecklist.id)}
+                    className="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>{t.duplicateBtn}</span>
+                  </button>
+                )}
+
+                {onRequestClearItems && editingChecklist.items.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => onRequestClearItems(editingChecklist)}
+                    className="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-lg text-xs font-medium text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/30 hover:bg-rose-100 dark:hover:bg-rose-950/50 transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>{t.clearAllItemsBtn}</span>
+                  </button>
+                )}
+              </div>
 
               {onDelete && canDelete && (
                 <div>
