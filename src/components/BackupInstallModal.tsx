@@ -1,6 +1,8 @@
 import { Capacitor } from '@capacitor/core';
+import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
+import { Share } from '@capacitor/share';
 import React, { useRef, useState } from 'react';
-import { Download, RotateCcw, Smartphone, Upload, X } from 'lucide-react';
+import { ClipboardPaste, Download, RotateCcw, Smartphone, Upload, X } from 'lucide-react';
 import { Language, TRANSLATIONS } from '../i18n/translations';
 import { ChecklistTemplate, DocumentItem } from '../types/checklist';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -31,10 +33,114 @@ export const BackupInstallModal: React.FC<BackupInstallModalProps> = ({
     null
   );
   const [confirmResetDefaults, setConfirmResetDefaults] = useState(false);
+  const [pasteMode, setPasteMode] = useState(false);
+  const [pasteText, setPasteText] = useState('');
 
   const t = TRANSLATIONS[language];
 
   if (!isOpen) return null;
+
+  const parseAndImportJson = (jsonText: string) => {
+    try {
+      const parsed = JSON.parse(jsonText);
+      const rawChecklists: unknown[] | null = Array.isArray(parsed)
+        ? parsed
+        : parsed && typeof parsed === 'object' && Array.isArray(parsed.checklists)
+        ? parsed.checklists
+        : null;
+      const rawDocuments: unknown[] | null =
+        parsed && typeof parsed === 'object' && Array.isArray(parsed.documents)
+          ? parsed.documents
+          : null;
+
+      if (!rawChecklists && !rawDocuments) {
+        throw new Error('Invalid format');
+      }
+
+      const sanitizedChecklists: ChecklistTemplate[] = (rawChecklists || [])
+        .filter(
+          (c: unknown): c is Record<string, unknown> =>
+            Boolean(
+              c &&
+                typeof (c as { name?: unknown }).name === 'string' &&
+                Array.isArray((c as { items?: unknown }).items)
+            )
+        )
+        .map((c: Record<string, unknown>, idx: number) => ({
+          id: typeof c.id === 'string' ? c.id : `imp-${Date.now()}-${idx}`,
+          name: String(c.name),
+          code: typeof c.code === 'string' ? c.code : 'CHK',
+          aircraftModel: typeof c.aircraftModel === 'string' ? c.aircraftModel : '',
+          description: typeof c.description === 'string' ? c.description : '',
+          updatedAt: new Date().toISOString(),
+          items: (c.items as unknown[])
+            .filter(
+              (item: unknown) => item && typeof (item as { title?: unknown }).title === 'string'
+            )
+            .map((item: unknown, iIdx: number) => {
+              const it = item as { id?: string; title: string; spec?: string; zone?: string };
+              return {
+                id: typeof it.id === 'string' ? it.id : `imp-item-${Date.now()}-${iIdx}`,
+                title: it.title,
+                spec: typeof it.spec === 'string' ? it.spec : '',
+                zone: typeof it.zone === 'string' ? it.zone : '',
+                checked: false,
+              };
+            }),
+        }));
+
+      const validUnits = new Set(['days', 'weeks', 'months', 'years']);
+      const sanitizedDocs: DocumentItem[] = (rawDocuments || [])
+        .filter(
+          (d: unknown): d is Record<string, unknown> =>
+            Boolean(
+              d &&
+                typeof (d as { name?: unknown }).name === 'string' &&
+                typeof (d as { expiryDate?: unknown }).expiryDate === 'string'
+            )
+        )
+        .map((d: Record<string, unknown>, idx: number) => ({
+          id: typeof d.id === 'string' ? d.id : `imp-doc-${Date.now()}-${idx}`,
+          name: String(d.name),
+          docNumber: typeof d.docNumber === 'string' ? d.docNumber : '',
+          notes: typeof d.notes === 'string' ? d.notes : '',
+          expiryDate: String(d.expiryDate),
+          remindBeforeValue:
+            typeof d.remindBeforeValue === 'number' && d.remindBeforeValue > 0
+              ? d.remindBeforeValue
+              : 1,
+          remindBeforeUnit:
+            typeof d.remindBeforeUnit === 'string' && validUnits.has(d.remindBeforeUnit)
+              ? (d.remindBeforeUnit as DocumentItem['remindBeforeUnit'])
+              : 'months',
+          dismissed: Boolean(d.dismissed),
+          dismissedAt: typeof d.dismissedAt === 'string' ? d.dismissedAt : undefined,
+          createdAt: typeof d.createdAt === 'string' ? d.createdAt : new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        }));
+
+      if (sanitizedChecklists.length === 0 && sanitizedDocs.length === 0) {
+        throw new Error('No valid items found');
+      }
+      if (sanitizedChecklists.length > 0) {
+        onImportChecklists(sanitizedChecklists);
+      }
+      if (sanitizedDocs.length > 0 && onImportDocuments) {
+        onImportDocuments(sanitizedDocs);
+      }
+      setStatusMessage({
+        type: 'ok',
+        text:
+          sanitizedChecklists.length > 0
+            ? t.importSuccess(sanitizedChecklists.length)
+            : t.importSuccess(sanitizedDocs.length),
+      });
+      setPasteText('');
+      setPasteMode(false);
+    } catch {
+      setStatusMessage({ type: 'err', text: t.importError });
+    }
+  };
 
   const handleExport = async () => {
     const exportData =
@@ -52,19 +158,34 @@ export const BackupInstallModal: React.FC<BackupInstallModalProps> = ({
 
     if (Capacitor.isNativePlatform()) {
       try {
-        if (typeof navigator !== 'undefined' && navigator.share) {
-          const file = new File([payload], fileName, { type: 'application/json' });
-          if (navigator.canShare && navigator.canShare({ files: [file] })) {
-            await navigator.share({ title: fileName, files: [file] });
-            setStatusMessage({ type: 'ok', text: t.exportSuccess(checklists.length) });
-            return;
-          }
-          await navigator.share({ title: fileName, text: payload });
-          setStatusMessage({ type: 'ok', text: t.exportSuccess(checklists.length) });
+        const writeRes = await Filesystem.writeFile({
+          path: fileName,
+          data: payload,
+          directory: Directory.Cache,
+          encoding: Encoding.UTF8,
+        });
+
+        // Best-effort persistent copy in Documents directory
+        Filesystem.writeFile({
+          path: fileName,
+          data: payload,
+          directory: Directory.Documents,
+          encoding: Encoding.UTF8,
+        }).catch(() => {});
+
+        await Share.share({
+          title: fileName,
+          url: writeRes.uri,
+          dialogTitle: fileName,
+        });
+        setStatusMessage({ type: 'ok', text: t.exportFileReady(fileName) });
+        return;
+      } catch (err) {
+        const msg = err instanceof Error ? err.message.toLowerCase() : String(err).toLowerCase();
+        if (msg.includes('cancel')) {
+          setStatusMessage({ type: 'ok', text: t.exportFileReady(fileName) });
           return;
         }
-      } catch (err) {
-        if (err instanceof Error && err.name === 'AbortError') return;
       }
 
       try {
@@ -91,104 +212,7 @@ export const BackupInstallModal: React.FC<BackupInstallModalProps> = ({
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
-      try {
-        const parsed = JSON.parse(String(reader.result));
-        const rawChecklists: unknown[] | null = Array.isArray(parsed)
-          ? parsed
-          : parsed && typeof parsed === 'object' && Array.isArray(parsed.checklists)
-          ? parsed.checklists
-          : null;
-        const rawDocuments: unknown[] | null =
-          parsed && typeof parsed === 'object' && Array.isArray(parsed.documents)
-            ? parsed.documents
-            : null;
-
-        if (!rawChecklists && !rawDocuments) {
-          throw new Error('Invalid format');
-        }
-
-        const sanitizedChecklists: ChecklistTemplate[] = (rawChecklists || [])
-          .filter(
-            (c: unknown): c is Record<string, unknown> =>
-              Boolean(
-                c &&
-                  typeof (c as { name?: unknown }).name === 'string' &&
-                  Array.isArray((c as { items?: unknown }).items)
-              )
-          )
-          .map((c: Record<string, unknown>, idx: number) => ({
-            id: typeof c.id === 'string' ? c.id : `imp-${Date.now()}-${idx}`,
-            name: String(c.name),
-            code: typeof c.code === 'string' ? c.code : 'CHK',
-            aircraftModel: typeof c.aircraftModel === 'string' ? c.aircraftModel : '',
-            description: typeof c.description === 'string' ? c.description : '',
-            updatedAt: new Date().toISOString(),
-            items: (c.items as unknown[])
-              .filter(
-                (item: unknown) => item && typeof (item as { title?: unknown }).title === 'string'
-              )
-              .map((item: unknown, iIdx: number) => {
-                const it = item as { id?: string; title: string; spec?: string; zone?: string };
-                return {
-                  id: typeof it.id === 'string' ? it.id : `imp-item-${Date.now()}-${iIdx}`,
-                  title: it.title,
-                  spec: typeof it.spec === 'string' ? it.spec : '',
-                  zone: typeof it.zone === 'string' ? it.zone : '',
-                  checked: false,
-                };
-              }),
-          }));
-
-        const validUnits = new Set(['days', 'weeks', 'months', 'years']);
-        const sanitizedDocs: DocumentItem[] = (rawDocuments || [])
-          .filter(
-            (d: unknown): d is Record<string, unknown> =>
-              Boolean(
-                d &&
-                  typeof (d as { name?: unknown }).name === 'string' &&
-                  typeof (d as { expiryDate?: unknown }).expiryDate === 'string'
-              )
-          )
-          .map((d: Record<string, unknown>, idx: number) => ({
-            id: typeof d.id === 'string' ? d.id : `imp-doc-${Date.now()}-${idx}`,
-            name: String(d.name),
-            docNumber: typeof d.docNumber === 'string' ? d.docNumber : '',
-            notes: typeof d.notes === 'string' ? d.notes : '',
-            expiryDate: String(d.expiryDate),
-            remindBeforeValue:
-              typeof d.remindBeforeValue === 'number' && d.remindBeforeValue > 0
-                ? d.remindBeforeValue
-                : 1,
-            remindBeforeUnit:
-              typeof d.remindBeforeUnit === 'string' && validUnits.has(d.remindBeforeUnit)
-                ? (d.remindBeforeUnit as DocumentItem['remindBeforeUnit'])
-                : 'months',
-            dismissed: Boolean(d.dismissed),
-            dismissedAt: typeof d.dismissedAt === 'string' ? d.dismissedAt : undefined,
-            createdAt:
-              typeof d.createdAt === 'string' ? d.createdAt : new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-          }));
-
-        if (sanitizedChecklists.length === 0 && sanitizedDocs.length === 0) {
-          throw new Error('No valid items found');
-        }
-        if (sanitizedChecklists.length > 0) {
-          onImportChecklists(sanitizedChecklists);
-        }
-        if (sanitizedDocs.length > 0 && onImportDocuments) {
-          onImportDocuments(sanitizedDocs);
-        }
-        setStatusMessage({
-          type: 'ok',
-          text:
-            sanitizedChecklists.length > 0
-              ? t.importSuccess(sanitizedChecklists.length)
-              : t.importSuccess(sanitizedDocs.length),
-        });
-      } catch {
-        setStatusMessage({ type: 'err', text: t.importError });
-      }
+      parseAndImportJson(String(reader.result));
     };
     reader.readAsText(file);
     e.target.value = '';
@@ -274,6 +298,47 @@ export const BackupInstallModal: React.FC<BackupInstallModalProps> = ({
                 className="hidden"
               />
             </div>
+
+            <button
+              type="button"
+              onClick={() => setPasteMode((v) => !v)}
+              className="w-full min-h-[42px] flex items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors cursor-pointer"
+            >
+              <ClipboardPaste className="w-3.5 h-3.5 text-slate-500" />
+              <span>{t.pasteImportToggleBtn}</span>
+            </button>
+
+            {pasteMode && (
+              <div className="space-y-2.5 pt-1">
+                <textarea
+                  rows={4}
+                  value={pasteText}
+                  onChange={(e) => setPasteText(e.target.value)}
+                  placeholder={t.pasteImportPlaceholder}
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#0D1117] p-3 text-xs font-mono-tabular text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500"
+                />
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPasteMode(false);
+                      setPasteText('');
+                    }}
+                    className="min-h-[38px] px-3 rounded-lg text-xs font-medium text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                  >
+                    {t.cancel}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!pasteText.trim()}
+                    onClick={() => parseAndImportJson(pasteText.trim())}
+                    className="min-h-[38px] px-4 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-500 disabled:opacity-40 cursor-pointer"
+                  >
+                    {t.pasteImportSubmitBtn}
+                  </button>
+                </div>
+              </div>
+            )}
           </section>
 
           <section className="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">

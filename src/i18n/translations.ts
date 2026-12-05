@@ -129,9 +129,10 @@ export const TRANSLATIONS = {
     // Backup & Install Modal
     backupTitle: '安装指引与数据备份',
     exportSuccess: (count: number) => `已导出 ${count} 份检查单模板`,
+    exportFileReady: (fileName: string) => `已生成备份文件「${fileName}」，可在系统分享面板中保存或发送`,
     exportCopiedSuccess: (count: number) => `已复制 ${count} 份检查单备份 JSON 到剪贴板`,
     importSuccess: (count: number) => `成功导入 ${count} 份检查单`,
-    importError: '文件格式无效，请选择导出的 JSON 备份文件',
+    importError: '文件或文本格式无效，请检查导出的 JSON 备份内容',
     restoreSuccess: '已恢复默认机务检查单模板',
     installSectionTitle: '安装为手机离线应用 (PWA)',
     installSectionDesc:
@@ -139,6 +140,9 @@ export const TRANSLATIONS = {
     backupSectionTitle: '模板导出与班组共享',
     exportBtn: '导出检查单备份',
     importBtn: '导入备份文件',
+    pasteImportToggleBtn: '从剪贴板 / 粘贴 JSON 文本导入',
+    pasteImportPlaceholder: '将之前复制到剪贴板的 JSON 备份文本粘贴到此处...',
+    pasteImportSubmitBtn: '确认解析并导入',
     restoreDefaultsDesc: '恢复初始默认模板（航前 / 过站 / 航后 / 周检）',
     restoreDefaultsBtn: '恢复默认',
     confirmRestoreDefaults: '确认覆盖恢复',
@@ -381,9 +385,10 @@ export const TRANSLATIONS = {
     // Backup & Install Modal
     backupTitle: 'Install Guide & Backup',
     exportSuccess: (count: number) => `Exported ${count} checklist templates`,
+    exportFileReady: (fileName: string) => `Created "${fileName}" — save or send via the system share sheet`,
     exportCopiedSuccess: (count: number) => `Copied ${count} checklist templates JSON to clipboard`,
     importSuccess: (count: number) => `Imported ${count} checklists`,
-    importError: 'Invalid file format. Please select an exported JSON backup file.',
+    importError: 'Invalid JSON format. Please check the exported backup file or text.',
     restoreSuccess: 'Restored default maintenance checklist templates',
     installSectionTitle: 'Install as Offline Mobile App (PWA)',
     installSectionDesc:
@@ -391,6 +396,9 @@ export const TRANSLATIONS = {
     backupSectionTitle: 'Export & Team Sharing',
     exportBtn: 'Export Checklists JSON',
     importBtn: 'Import JSON Backup',
+    pasteImportToggleBtn: 'Paste JSON Text / Clipboard Import',
+    pasteImportPlaceholder: 'Paste your previously copied JSON backup text here...',
+    pasteImportSubmitBtn: 'Parse & Import JSON',
     restoreDefaultsDesc: 'Restore default templates (Pre-Flight / Transit / Post-Flight / Weekly)',
     restoreDefaultsBtn: 'Restore Defaults',
     confirmRestoreDefaults: 'Confirm Overwrite',
