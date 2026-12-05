@@ -24,6 +24,7 @@ import {
 import {
   AppNotificationPermission,
   getNotificationPermissionState,
+  openNativeNotificationSettings,
   requestNotificationPermissionState,
   sendTestDocumentNotification,
   syncDocumentRemindersAndBadge,
@@ -1065,6 +1066,9 @@ export default function App() {
             testNotifMessage={testNotifMessage}
             onRequestNotifications={handleRequestNotifications}
             onSendTestNotification={handleSendTestNotification}
+            onOpenNotificationSettings={() => {
+              openNativeNotificationSettings().catch(() => {});
+            }}
             onOpenAddDocument={() => {
               setEditingDocument(null);
               setDocumentModalOpen(true);

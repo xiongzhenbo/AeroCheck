@@ -140,28 +140,8 @@ jobs:
       - name: Sync web assets to Android
         run: npx cap sync android
 
-      - name: Configure Android notification icon and Honor/Huawei badge permissions
-        run: |
-          MANIFEST="android/app/src/main/AndroidManifest.xml"
-          python3 - << 'PY'
-          from pathlib import Path
-          path = Path("android/app/src/main/AndroidManifest.xml")
-          text = path.read_text(encoding="utf-8")
-          perms = [
-              'com.huawei.android.launcher.permission.CHANGE_BADGE',
-              'com.hihonor.android.launcher.permission.CHANGE_BADGE',
-              'com.huawei.android.launcher.permission.READ_SETTINGS',
-              'com.huawei.android.launcher.permission.WRITE_SETTINGS',
-          ]
-          inject = "\n".join(
-              f'    <uses-permission android:name="{p}" />'
-              for p in perms
-              if p not in text
-          )
-          if inject:
-              text = text.replace("</manifest>", inject + "\n</manifest>")
-              path.write_text(text, encoding="utf-8")
-          PY
+      - name: Configure Android Honor/Huawei launcher badges and queries
+        run: node scripts/configure-android-badge.mjs
 
       - name: Build unsigned release APK
         working-directory: android

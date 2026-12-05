@@ -194,6 +194,7 @@ export const TRANSLATIONS = {
     notifEnableBtn: '开启通知提醒',
     notifGrantedTip: '系统通知与图标角标已启用',
     notifDeniedTip: '通知权限被关闭，请在系统设置中允许通知及桌面角标',
+    notifBadgeSettingsBtn: '系统角标设置',
     notifTestBtn: '测试通知',
     notifTestSent: '已发送测试通知，请查看通知栏及桌面图标角标',
     notifTestTitle: 'AeroCheck 证件提醒测试',
@@ -454,6 +455,7 @@ export const TRANSLATIONS = {
     notifGrantedTip: 'System notifications & icon badge enabled',
     notifDeniedTip:
       'Notifications blocked. Enable notifications & icon badges in System Settings.',
+    notifBadgeSettingsBtn: 'Badge Settings',
     notifTestBtn: 'Test Alert',
     notifTestSent: 'Test notification sent — check notification shade & app badge',
     notifTestTitle: 'AeroCheck Certificate Alert Test',

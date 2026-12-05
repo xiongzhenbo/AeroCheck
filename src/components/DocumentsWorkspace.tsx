@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import React from 'react';
 import {
   AlertOctagon,
@@ -9,6 +10,7 @@ import {
   Pencil,
   Plus,
   RotateCcw,
+  Settings,
 } from 'lucide-react';
 import { Language, TRANSLATIONS } from '../i18n/translations';
 import { DocumentItem } from '../types/checklist';
@@ -23,6 +25,7 @@ interface DocumentsWorkspaceProps {
   testNotifMessage: string | null;
   onRequestNotifications: () => void;
   onSendTestNotification: () => void;
+  onOpenNotificationSettings?: () => void;
   onOpenAddDocument: () => void;
   onOpenEditDocument: (doc: DocumentItem) => void;
   onRequestRestoreNormal: (doc: DocumentItem) => void;
@@ -37,12 +40,14 @@ export const DocumentsWorkspace: React.FC<DocumentsWorkspaceProps> = ({
   testNotifMessage,
   onRequestNotifications,
   onSendTestNotification,
+  onOpenNotificationSettings,
   onOpenAddDocument,
   onOpenEditDocument,
   onRequestRestoreNormal,
   onReactivateAlert,
 }) => {
   const t = TRANSLATIONS[language];
+  const isNative = Capacitor.isNativePlatform();
   const sortedDocs = sortEvaluatedDocuments(documents, referenceNow);
 
   const expiredCount = sortedDocs.filter((ev) => ev.status === 'expired').length;
@@ -65,7 +70,7 @@ export const DocumentsWorkspace: React.FC<DocumentsWorkspaceProps> = ({
             </p>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             {notificationPermission === 'granted' && (
               <button
                 type="button"
@@ -74,6 +79,16 @@ export const DocumentsWorkspace: React.FC<DocumentsWorkspaceProps> = ({
               >
                 <Bell className="w-3.5 h-3.5 text-emerald-500" />
                 <span>{t.notifTestBtn}</span>
+              </button>
+            )}
+            {isNative && onOpenNotificationSettings && (
+              <button
+                type="button"
+                onClick={onOpenNotificationSettings}
+                className="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-xl text-xs font-medium bg-slate-50 dark:bg-[#0D1117] border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Settings className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+                <span>{t.notifBadgeSettingsBtn}</span>
               </button>
             )}
             <button
@@ -105,9 +120,20 @@ export const DocumentsWorkspace: React.FC<DocumentsWorkspaceProps> = ({
         )}
 
         {notificationPermission === 'denied' && (
-          <div className="rounded-xl border border-rose-500/40 bg-rose-50/80 dark:bg-rose-950/30 px-4 py-2.5 flex items-center gap-2.5 text-xs text-rose-800 dark:text-rose-300">
-            <BellOff className="w-4 h-4 shrink-0" />
-            <span>{t.notifDeniedTip}</span>
+          <div className="rounded-xl border border-rose-500/40 bg-rose-50/80 dark:bg-rose-950/30 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-xs text-rose-800 dark:text-rose-300">
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+              <BellOff className="w-4 h-4 shrink-0" />
+              <span>{t.notifDeniedTip}</span>
+            </div>
+            {isNative && onOpenNotificationSettings && (
+              <button
+                type="button"
+                onClick={onOpenNotificationSettings}
+                className="min-h-[36px] px-3 rounded-lg bg-rose-600 text-white text-xs font-semibold hover:bg-rose-500 cursor-pointer whitespace-nowrap shrink-0"
+              >
+                {t.notifBadgeSettingsBtn}
+              </button>
+            )}
           </div>
         )}
 

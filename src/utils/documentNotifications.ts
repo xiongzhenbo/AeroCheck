@@ -1,4 +1,4 @@
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Badge } from '@capawesome/capacitor-badge';
 import { Language, TRANSLATIONS } from '../i18n/translations';
@@ -15,6 +15,22 @@ const TEST_NOTIFICATION_ID = 900002;
 const LAST_NOTIFIED_KEY = 'aerocheck_doc_last_notified_v1';
 
 export type AppNotificationPermission = 'granted' | 'denied' | 'prompt' | 'unsupported';
+
+export interface LauncherBadgeResult {
+  applied: boolean;
+  honorApplied?: boolean;
+  huaweiApplied?: boolean;
+  shortcutApplied?: boolean;
+  notificationsEnabled?: boolean;
+  channelBadgeEnabled?: boolean;
+}
+
+interface LauncherBadgePluginInterface {
+  setBadge(options: { count: number }): Promise<LauncherBadgeResult>;
+  openNotificationSettings(): Promise<void>;
+}
+
+const LauncherBadge = registerPlugin<LauncherBadgePluginInterface>('LauncherBadge');
 
 function hashStringToPositiveInt(input: string): number {
   let hash = 0;
@@ -93,10 +109,17 @@ async function ensureAndroidNotificationChannel(language: Language): Promise<voi
   }
 }
 
-export async function syncAppBadgeCount(alertCount: number): Promise<void> {
+export async function syncAppBadgeCount(alertCount: number): Promise<LauncherBadgeResult | null> {
   const safeCount = Math.max(0, Math.floor(alertCount));
+  let nativeResult: LauncherBadgeResult | null = null;
 
   if (Capacitor.isNativePlatform()) {
+    try {
+      nativeResult = await LauncherBadge.setBadge({ count: safeCount });
+    } catch {
+      // Ignore if native LauncherBadge plugin is unavailable
+    }
+
     try {
       if (safeCount > 0) {
         await Badge.set({ count: safeCount });
@@ -104,7 +127,7 @@ export async function syncAppBadgeCount(alertCount: number): Promise<void> {
         await Badge.clear();
       }
     } catch {
-      // Ignore if launcher blocks direct badge API
+      // Ignore if launcher blocks ShortcutBadger
     }
   }
 
@@ -122,6 +145,18 @@ export async function syncAppBadgeCount(alertCount: number): Promise<void> {
     } catch {
       // Ignore unsupported Badging API
     }
+  }
+
+  return nativeResult;
+}
+
+export async function openNativeNotificationSettings(): Promise<boolean> {
+  if (!Capacitor.isNativePlatform()) return false;
+  try {
+    await LauncherBadge.openNotificationSettings();
+    return true;
+  } catch {
+    return false;
   }
 }
 
